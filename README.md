@@ -22,7 +22,7 @@ GitHub Pages is static and cannot open the WebSocket relay that Scramjet needs. 
 wss://admin.proxy.hydrovolter.com/scramjet/wisp/
 ```
 
-That is a public Wisp relay, not a service this repository controls. It may rate-limit, change, or disappear. If the page reports that the proxy could not start, replace `window.WISP_URL` with your own Wisp endpoint (for example one running `wisp-js`) and redeploy. The direct link in the header always works without the proxy.
+That is a public Wisp relay, not a service this repository controls. It may rate-limit, change, or disappear. If the relay is busy or the proxied page produces no content, the loading screen switches to a Retry button; the direct link stays available. If the page reports that the proxy could not start, replace `window.WISP_URL` with your own Wisp endpoint (for example one running `wisp-js`) and redeploy.
 
 ## Security notes
 

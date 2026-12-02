@@ -9,28 +9,53 @@
   var loading = document.getElementById('loading');
   var statusEl = document.getElementById('status');
   var hintEl = document.getElementById('hint');
+  var retryEl = document.getElementById('retry');
   var revealTimer;
   var started = false;
   var done = false;
+  var failed = false;
 
   function reveal() {
-    if (done) return;
+    if (done || failed) return;
     done = true;
     if (revealTimer) clearTimeout(revealTimer);
     loading.classList.add('done');
     loading.setAttribute('aria-hidden', 'true');
-    setTimeout(function () { loading.hidden = true; }, 400);
+    setTimeout(function () { if (!failed) loading.hidden = true; }, 400);
   }
 
   function fail(err) {
-    console.error('Scramjet failed to start:', err);
-    statusEl.textContent = 'The Scramjet proxy could not start.';
-    hintEl.innerHTML = 'Use <strong>Open direct&nbsp;&#8599;</strong> above, or reload to try again.';
+    if (failed) return;
+    failed = true;
+    console.error('Scramjet failed to load:', err);
+    if (revealTimer) clearTimeout(revealTimer);
+    done = false;
+    loading.hidden = false;
+    loading.classList.remove('done');
+    loading.setAttribute('aria-hidden', 'false');
+    statusEl.textContent = 'The Scramjet proxy could not load Blooket.';
+    hintEl.innerHTML = 'The public relay may be busy. Try again, or use <strong>Open direct&nbsp;&#8599;</strong> above.';
     hintEl.hidden = false;
+    retryEl.hidden = false;
+  }
+
+  retryEl.addEventListener('click', function () { location.reload(); });
+
+  function isProxyError(text) {
+    return /Internal Service Worker Error|SSL connect error|ERR_SSL|ERR_CONNECTION|ERR_TIMED_OUT/i.test(text || '');
   }
 
   frameEl.addEventListener('load', function () {
-    if (started) reveal();
+    if (!started || failed) return;
+    var text = '';
+    try {
+      text = (frameEl.contentDocument && frameEl.contentDocument.body && frameEl.contentDocument.body.innerText) || '';
+    } catch (e) { /* cross-origin until the proxy responds */ }
+    if (isProxyError(text)) {
+      fail(new Error('The proxy returned an error page.'));
+      return;
+    }
+    reveal();
   });
 
   // On a first visit (or after a service-worker update) the frame must not be
@@ -79,20 +104,42 @@
     await new Promise(function (resolve) { setTimeout(resolve, 100); });
   }
 
-  // The X-Client page shows its own splash until a nested iframe fires load.
-  // Under a proxy that event can be delayed indefinitely even after the Blooket
-  // login is usable, so dismiss the splash once the nested document has content.
-  function revealProxiedSplash(el) {
+  // The X-Client wrapper's own splash waits on a nested iframe load, and the
+  // wrapper's scripts are outside the proxied prefix. Keep that splash until
+  // the nested Blooket document has content, then remove it. Also surface relay
+  // or transport failures that would otherwise leave a blank frame.
+  function watchProxiedFrame(el) {
+    var startedAt = Date.now();
     var timer = setInterval(function () {
+      if (failed) { clearInterval(timer); return; }
       var doc;
-      try { doc = el.contentDocument; } catch (e) { return; }
+      try { doc = el.contentDocument; } catch (e) { doc = null; }
+      var topText = (doc && doc.body && doc.body.innerText) || '';
+      if (isProxyError(topText)) {
+        clearInterval(timer);
+        fail(new Error('The proxy returned an error page.'));
+        return;
+      }
+      var nested = doc && doc.getElementById('game');
+      var nestedDoc = null;
+      try { nestedDoc = nested && nested.contentDocument; } catch (e) { nestedDoc = null; }
+      var nestedText = (nestedDoc && nestedDoc.body && nestedDoc.body.innerText) || '';
+      if (isProxyError(nestedText)) {
+        clearInterval(timer);
+        fail(new Error('The proxied page returned an error.'));
+        return;
+      }
       var splash = doc && doc.getElementById('splash');
-      if (!splash) return;
-      splash.classList.add('done');
-      splash.style.opacity = '0';
-      splash.style.pointerEvents = 'none';
-      splash.style.display = 'none';
-      clearInterval(timer);
+      if (splash && nestedText.replace(/\s+/g, '')) {
+        splash.classList.add('done');
+        splash.style.opacity = '0';
+        splash.style.pointerEvents = 'none';
+        splash.style.display = 'none';
+      }
+      if (!nestedText.replace(/\s+/g, '') && Date.now() - startedAt > 90000) {
+        clearInterval(timer);
+        fail(new Error('The proxied page did not load.'));
+      }
     }, 500);
   }
 
@@ -134,7 +181,7 @@
       var frame = controller.createFrame(frameEl, {
         plugins: [new $scramjetUtils.HttpCachePlugin()]
       });
-      revealProxiedSplash(frameEl);
+      watchProxiedFrame(frameEl);
 
       statusEl.textContent = 'Loading Blooket\u2026';
       started = true;
