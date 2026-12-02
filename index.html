@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0e">
+<meta name="color-scheme" content="dark">
+<title>Blooket</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0e;
+    --panel: #141419;
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #f0f0f3;
+    --muted: #a6a6b0;
+    --accent: #0bc2cf;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 14px;
+    height: 46px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(11, 194, 207, 0.16);
+  }
+  .via {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  .open {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .open:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); }
+  .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { position: relative; flex: 1 1 auto; min-height: 0; background: #000; }
+  iframe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+  }
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    background: var(--bg);
+    transition: opacity 0.35s ease;
+  }
+  .loading.done { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(255, 255, 255, 0.14);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .loading p { margin: 0; color: var(--muted); font-size: 13px; }
+  footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 12px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: center;
+  }
+  footer strong { color: #e7c76a; font-weight: 650; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 2.4s; }
+    .loading { transition: none; }
+  }
+  @media (max-width: 430px) {
+    .via { display: none; }
+    header { padding: 0 10px; }
+    .open { padding: 7px 9px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Blooket</span>
+      <span class="via">via X-Client</span>
+    </div>
+    <a class="open" href="https://clients.x-network.lol/blooket" target="_blank" rel="noopener noreferrer">
+      Open in new tab&nbsp;&#8599;
+    </a>
+  </header>
+
+  <main>
+    <iframe
+      id="game"
+      src="https://clients.x-network.lol/blooket"
+      title="Blooket via X-Client"
+      allow="fullscreen; autoplay; clipboard-read; clipboard-write"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin"
+    ></iframe>
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading Blooket&hellip;</p>
+    </div>
+  </main>
+
+  <footer>
+    <span><strong>Third-party client.</strong> Never enter your Blooket password here &mdash; logins are routed through X-Network, not Blooket.</span>
+  </footer>
+
+  <script>
+    (function () {
+      var frame = document.getElementById('game');
+      var loading = document.getElementById('loading');
+      var done = false;
+      function ready() {
+        if (done) return;
+        done = true;
+        loading.classList.add('done');
+      }
+      frame.addEventListener('load', ready);
+      // If the load event never arrives, don't block the fallback link forever.
+      setTimeout(ready, 20000);
+    })();
+  </script>
+</body>
+</html>
