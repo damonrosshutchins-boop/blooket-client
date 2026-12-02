@@ -1,12 +1,12 @@
-# Blooket Client
+# Blooket via X-Client
 
-A single static page that embeds [X-Client for Blooket](https://clients.x-network.lol/blooket) in a full-screen frame.
+A single static page that embeds [X-Client for Blooket](https://clients.x-network.lol/blooket) in a full-viewport frame, below a compact header and warning bar.
 
 **Live site:** https://damonrosshutchins-boop.github.io/blooket-client/
 
 ## What it is
 
-`index.html` is the whole site. It loads the X-Client page in an iframe and includes an "Open in new tab" fallback in the header. Hosting is plain GitHub Pages (branch `main`, folder `/`), so there is no build step and no worker or server component.
+`index.html` is the whole site. It loads the X-Client page in an iframe and includes an "Open in new tab" fallback in the header. Hosting is plain GitHub Pages (branch `main`, folder `/`), so there is no build step and no worker or server component. The page title and header identify it as a third-party wrapper rather than official Blooket.
 
 ## Security note
 
