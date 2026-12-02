@@ -56,13 +56,24 @@
     await navigator.serviceWorker.ready;
     // ready can resolve before this page is controlled; the iframe of a page
     // that is not controlled is not intercepted either.
-    if (!navigator.serviceWorker.controller) {
-      await new Promise(function (resolve) {
-        var timer = setTimeout(resolve, 2000);
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (navigator.serviceWorker.controller !== registration.active) {
+      await new Promise(function (resolve, reject) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+          reject(new Error('The service worker did not take control of the page.'));
+        }, 15000);
+        function onChange() {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', onChange);
           resolve();
-        }, { once: true });
+        }
+        navigator.serviceWorker.addEventListener('controllerchange', onChange);
+        if (navigator.serviceWorker.controller === registration.active) onChange();
       });
     }
     await new Promise(function (resolve) { setTimeout(resolve, 100); });
@@ -71,32 +82,41 @@
   // The X-Client page shows its own splash until a nested iframe fires load.
   // Under a proxy that event can be delayed indefinitely even after the Blooket
   // login is usable, so dismiss the splash once the nested document has content.
-  function revealProxiedSplash(frameEl) {
-    var started = Date.now();
+  function revealProxiedSplash(el) {
     var timer = setInterval(function () {
       var doc;
-      try { doc = frameEl.contentDocument; } catch (e) { return; }
-      if (!doc) return;
-      var splash = doc.getElementById('splash');
-      if (!splash) {
-        if (Date.now() - started > 45000) clearInterval(timer);
-        return;
-      }
-      var ready = false;
-      var inner = doc.getElementById('game');
-      if (inner) {
-        try {
-          var innerDoc = inner.contentDocument;
-          ready = !!(innerDoc && innerDoc.body && innerDoc.body.children.length);
-        } catch (e) { ready = false; }
-      }
-      if (ready || Date.now() - started > 45000) {
-        splash.classList.add('done');
-        splash.style.opacity = '0';
-        splash.style.pointerEvents = 'none';
-        clearInterval(timer);
-      }
+      try { doc = el.contentDocument; } catch (e) { return; }
+      var splash = doc && doc.getElementById('splash');
+      if (!splash) return;
+      splash.classList.add('done');
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      splash.style.display = 'none';
+      clearInterval(timer);
     }, 500);
+  }
+
+  // The bundled controller announces the default prefix in its constructor.
+  // Re-announce the project-scoped prefix and wait for the worker to confirm it
+  // before any frame request can race ahead of the registration.
+  function announceController(controller, prefix) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        navigator.serviceWorker.removeEventListener('message', onMessage);
+        reject(new Error('The proxy worker did not acknowledge the controller.'));
+      }, 5000);
+      function onMessage(event) {
+        var ack = event.data && event.data.$controller$initAck;
+        if (!ack || ack.id !== controller.id) return;
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener('message', onMessage);
+        resolve();
+      }
+      navigator.serviceWorker.addEventListener('message', onMessage);
+      controller.config.prefix = prefix;
+      controller.prefix = prefix + controller.id + '/';
+      controller.setupMessagePort();
+    });
   }
 
   (async function start() {
@@ -109,12 +129,7 @@
       var base = new URL('.', location.href).pathname;
       var prefix = base + '~/sj/';
 
-      // The controller announces itself in its constructor using the default
-      // prefix. Rebuild the full prefix (base + controller id) and re-announce
-      // it so the worker registration and the frame URLs agree.
-      controller.config.prefix = prefix;
-      controller.prefix = prefix + controller.id + '/';
-      controller.setupMessagePort();
+      await announceController(controller, prefix);
 
       var frame = controller.createFrame(frameEl, {
         plugins: [new $scramjetUtils.HttpCachePlugin()]

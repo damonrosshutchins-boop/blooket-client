@@ -16,7 +16,8 @@
 - Files adapted from it: `bootstrap-init.js`, `sw.js`, and the directory layout
   for the Scramjet bundles, controller, and libcurl client.
 
-## Embedded site
+## Proxied site
 
-The page embeds `https://clients.x-network.lol/blooket` (X-Client). It is not
-part of this repository and is not affiliated with Blooket or Mercury Workshop.
+The page loads `https://clients.x-network.lol/blooket` (X-Client) through
+Scramjet. It is not part of this repository and is not affiliated with Blooket
+or Mercury Workshop.

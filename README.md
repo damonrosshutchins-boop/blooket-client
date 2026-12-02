@@ -7,12 +7,12 @@ A static GitHub Pages page that loads [X-Client for Blooket](https://clients.x-n
 ## How it works
 
 1. `index.html` loads `config.js`, `bootstrap-init.js`, and `app.js`.
-2. `app.js` calls `initBootstrap()`, which registers `sw.js` and loads the Scramjet controller, Scramjet core, and libcurl transport from `scram/`, `controller/`, and `clients/`.
-3. The controller creates a frame and navigates it to `https://clients.x-network.lol/blooket`.
-4. `sw.js` intercepts requests under the `/~/sj/` frame prefix and routes them through Scramjet.
+2. `app.js` registers `sw.js`, waits for the worker to activate and take control of the page, then calls `initBootstrap()`, which loads the Scramjet controller, Scramjet core, and libcurl transport from `scram/`, `controller/`, and `clients/`.
+3. The page sets the project-scoped frame prefix, waits for the worker to acknowledge the controller registration, and only then creates the frame and navigates it to `https://clients.x-network.lol/blooket`.
+4. `sw.js` intercepts requests under the project-scoped `/~/sj/` frame prefix and routes them through Scramjet.
 5. The real network traffic goes over a Wisp WebSocket to the relay configured in `config.js`.
 
-The frame prefix is set at runtime from the page's base path, so the site works from `/blooket-client/` on GitHub Pages without hardcoding the repository name.
+The frame prefix is set at runtime from the page's base path, so the site works from `/blooket-client/` on GitHub Pages without hardcoding the repository name. The X-Client wrapper keeps its own splash until a nested iframe fires `load`; because that can be delayed under the proxy, `app.js` dismisses the wrapper splash as soon as the proxied wrapper document exists. The nested Blooket page then shows its own loader.
 
 ## The Wisp relay
 
