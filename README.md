@@ -12,7 +12,7 @@ A static GitHub Pages page that loads [X-Client for Blooket](https://clients.x-n
 4. `sw.js` intercepts requests under the project-scoped `/~/sj/` frame prefix and routes them through Scramjet.
 5. The real network traffic goes over a Wisp WebSocket to the relay configured in `config.js`.
 
-The frame prefix is set at runtime from the page's base path, so the site works from `/blooket-client/` on GitHub Pages without hardcoding the repository name. The X-Client wrapper keeps its own splash until a nested iframe fires `load`; because that can be delayed under the proxy, `app.js` dismisses the wrapper splash as soon as the proxied wrapper document exists. The nested Blooket page then shows its own loader.
+The frame prefix is set at runtime from the page's base path, so the site works from `/blooket-client/` on GitHub Pages without hardcoding the repository name. The X-Client wrapper keeps its own splash until a nested iframe fires `load`; because that can be delayed under the proxy, `app.js` keeps the wrapper splash until the nested Blooket document has content, then dismisses it. If the relay fails or the page never appears, the loading screen switches to a Retry state and keeps the direct link available.
 
 ## The Wisp relay
 

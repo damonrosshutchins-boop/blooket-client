@@ -10,25 +10,68 @@
   var statusEl = document.getElementById('status');
   var hintEl = document.getElementById('hint');
   var retryEl = document.getElementById('retry');
-  var revealTimer;
   var started = false;
   var done = false;
   var failed = false;
+  var recoveryTimer;
+
+  function hideSplash(splash) {
+    splash.classList.add('done');
+    splash.style.opacity = '0';
+    splash.style.pointerEvents = 'none';
+    splash.style.display = 'none';
+  }
 
   function reveal() {
     if (done || failed) return;
     done = true;
-    if (revealTimer) clearTimeout(revealTimer);
     loading.classList.add('done');
     loading.setAttribute('aria-hidden', 'true');
     setTimeout(function () { if (!failed) loading.hidden = true; }, 400);
+  }
+
+  function isProxyError(text) {
+    return /Internal Service Worker Error|Service Worker error|SSL connect error|Request failed|Could not connect|Failed to fetch|net::ERR|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ERR_SSL|ERR_CONNECTION|ERR_TIMED_OUT/i.test(text || '');
+  }
+
+  function isBlankFrame(el) {
+    var doc;
+    try { doc = el.contentDocument; } catch (e) { return true; }
+    if (!doc) return true;
+    var href = '';
+    try { href = el.contentWindow.location.href; } catch (e) { /* keep looking at the document */ }
+    if (href === 'about:blank') return true;
+    var body = doc.body;
+    return !body || (!(body.innerText || '').trim() && body.children.length === 0);
+  }
+
+  // If content finally appears after the timeout, take the failure state back
+  // down instead of leaving the usable page behind an error overlay.
+  function watchForRecovery() {
+    if (recoveryTimer) clearInterval(recoveryTimer);
+    recoveryTimer = setInterval(function () {
+      var doc;
+      try { doc = frameEl.contentDocument; } catch (e) { return; }
+      var nested = doc && doc.getElementById('game');
+      var nestedDoc = null;
+      try { nestedDoc = nested && nested.contentDocument; } catch (e) { nestedDoc = null; }
+      var nestedText = (nestedDoc && nestedDoc.body && nestedDoc.body.innerText) || '';
+      if (isProxyError(nestedText) || !nestedText.replace(/\s+/g, '')) return;
+      clearInterval(recoveryTimer);
+      recoveryTimer = null;
+      failed = false;
+      var splash = doc.getElementById('splash');
+      if (splash) hideSplash(splash);
+      loading.classList.add('done');
+      loading.setAttribute('aria-hidden', 'true');
+      setTimeout(function () { if (!failed) loading.hidden = true; }, 400);
+    }, 1000);
   }
 
   function fail(err) {
     if (failed) return;
     failed = true;
     console.error('Scramjet failed to load:', err);
-    if (revealTimer) clearTimeout(revealTimer);
     done = false;
     loading.hidden = false;
     loading.classList.remove('done');
@@ -37,13 +80,10 @@
     hintEl.innerHTML = 'The public relay may be busy. Try again, or use <strong>Open direct&nbsp;&#8599;</strong> above.';
     hintEl.hidden = false;
     retryEl.hidden = false;
+    watchForRecovery();
   }
 
   retryEl.addEventListener('click', function () { location.reload(); });
-
-  function isProxyError(text) {
-    return /Internal Service Worker Error|SSL connect error|ERR_SSL|ERR_CONNECTION|ERR_TIMED_OUT/i.test(text || '');
-  }
 
   frameEl.addEventListener('load', function () {
     if (!started || failed) return;
@@ -55,6 +95,8 @@
       fail(new Error('The proxy returned an error page.'));
       return;
     }
+    // The iframe's initial about:blank load must not uncover the blank frame.
+    if (isBlankFrame(frameEl)) return;
     reveal();
   });
 
@@ -130,11 +172,9 @@
         return;
       }
       var splash = doc && doc.getElementById('splash');
-      if (splash && nestedText.replace(/\s+/g, '')) {
-        splash.classList.add('done');
-        splash.style.opacity = '0';
-        splash.style.pointerEvents = 'none';
-        splash.style.display = 'none';
+      if (nestedText.replace(/\s+/g, '')) {
+        if (splash) hideSplash(splash);
+        reveal();
       }
       if (!nestedText.replace(/\s+/g, '') && Date.now() - startedAt > 90000) {
         clearInterval(timer);
@@ -186,9 +226,6 @@
       statusEl.textContent = 'Loading Blooket\u2026';
       started = true;
       await frame.go(TARGET_URL);
-
-      // The proxied page can keep loading subresources for a long time.
-      revealTimer = setTimeout(reveal, 30000);
     } catch (err) {
       fail(err);
     }
