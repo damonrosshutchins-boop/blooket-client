@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#0b0b0e">
 <meta name="color-scheme" content="dark">
 <title>Blooket via X-Client (Scramjet)</title>
+<meta name="xclient-unlock-key" content="xclient-unlocked">
+<script>
+  try {
+    var unlockKey = document.querySelector('meta[name="xclient-unlock-key"]');
+    if (unlockKey && sessionStorage.getItem(unlockKey.content) === '1') {
+      document.documentElement.classList.add('unlocked');
+    }
+  } catch (e) { /* storage unavailable */ }
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230bc2cf'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='700' text-anchor='middle' fill='%230b0b0e'%3EB%3C/text%3E%3C/svg%3E">
 <style>
   :root {
@@ -30,6 +39,13 @@
     font: 14px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
+  #site {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #site[inert] { visibility: hidden; }
   header {
     flex: 0 0 auto;
     display: flex;
@@ -148,6 +164,98 @@
   }
   footer strong { color: #e7c76a; font-weight: 650; }
   footer span { display: block; }
+
+  /* Access gate */
+  html.unlocked #gate { display: none; }
+  #gate[hidden] { display: none; }
+  #gate {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 50% 28%, rgba(11, 194, 207, 0.13), transparent 42%),
+      var(--bg);
+  }
+  .gate-card {
+    width: min(100%, 390px);
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: 0 24px 70px -24px rgba(0, 0, 0, 0.9);
+  }
+  .gate-card h1 {
+    margin: 20px 0 6px;
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .gate-copy {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .gate-card label {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .gate-card input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  .gate-card input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  .gate-error {
+    min-height: 17px;
+    margin: 8px 0 0;
+    color: #ff9b9b;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .gate-error[hidden] { display: none; }
+  .gate-card button {
+    width: 100%;
+    height: 42px;
+    margin-top: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #07191b;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gate-card button:hover { filter: brightness(1.06); }
+  .gate-card button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .gate-card button:disabled { cursor: wait; opacity: 0.7; }
+  .gate-note {
+    margin: 18px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .gate-note strong { color: #e7c76a; font-weight: 650; }
+
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .spinner { animation-duration: 2.4s; }
@@ -157,48 +265,84 @@
     .via { display: none; }
     header { padding: 0 10px; }
     .open { padding: 7px 9px; }
+    #gate { padding: 14px; }
+    .gate-card { padding: 20px; }
   }
 </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="dot" aria-hidden="true"></span>
-      <span>Blooket</span>
-      <span class="badge">third-party</span>
-      <span class="via">via X-Client</span>
-    </div>
-    <a class="open" href="https://clients.x-network.lol/blooket" target="_blank" rel="noopener noreferrer">
-      Open direct&nbsp;&#8599;
-    </a>
-  </header>
+  <div id="site" inert aria-hidden="true">
+    <header>
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Blooket</span>
+        <span class="badge">third-party</span>
+        <span class="via">via X-Client</span>
+      </div>
+      <a class="open" href="https://clients.x-network.lol/blooket" target="_blank" rel="noopener noreferrer">
+        Open direct&nbsp;&#8599;
+      </a>
+    </header>
 
-  <main>
-    <iframe
-      id="game"
-      title="Blooket via X-Client, proxied with Scramjet"
-      allow="fullscreen; autoplay; clipboard-write"
-    ></iframe>
-    <div class="loading" id="loading" role="status" aria-live="polite">
-      <div class="spinner" aria-hidden="true"></div>
-      <p id="status">Starting Scramjet&hellip;</p>
-      <p class="hint" id="hint" hidden></p>
-      <noscript>
-        <style>.spinner { display: none; }</style>
-        <p class="hint">JavaScript is required to run the Scramjet proxy.
-          <a href="https://clients.x-network.lol/blooket">Open the direct client</a>.</p>
-      </noscript>
-      <button type="button" class="retry" id="retry" hidden>Retry</button>
-    </div>
-  </main>
+    <main tabindex="-1">
+      <iframe
+        id="game"
+        title="Blooket via X-Client, proxied with Scramjet"
+        allow="fullscreen; autoplay; clipboard-write"
+      ></iframe>
+      <div class="loading" id="loading" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="status">Starting Scramjet&hellip;</p>
+        <p class="hint" id="hint" hidden></p>
+        <noscript>
+          <style>.spinner { display: none; }</style>
+          <p class="hint">JavaScript is required to run the Scramjet proxy.
+            <a href="https://clients.x-network.lol/blooket">Open the direct client</a>.</p>
+        </noscript>
+        <button type="button" class="retry" id="retry" hidden>Retry</button>
+      </div>
+    </main>
 
-  <footer>
-    <span><strong>Third-party client.</strong> Never enter your Blooket password here &mdash; logins are routed through X-Network, not Blooket.</span>
-    <span>Proxied with Scramjet through a public Wisp relay.</span>
-  </footer>
+    <footer>
+      <span><strong>Third-party client.</strong> Never enter your Blooket password here &mdash; logins are routed through X-Network, not Blooket.</span>
+      <span>Proxied with Scramjet through a public Wisp relay.</span>
+    </footer>
+  </div>
+
+  <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Blooket</span>
+        <span class="badge">third-party</span>
+      </div>
+      <h1 id="gate-title">Enter access password</h1>
+      <p class="gate-copy">The X-Client wrapper requires an access password to open it.</p>
+      <form id="gate-form" novalidate onsubmit="return false">
+        <label for="gate-password">Password</label>
+        <input id="gate-password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <p class="gate-error" id="gate-error" role="alert" aria-live="polite" hidden></p>
+        <button type="submit" id="gate-submit">Enter</button>
+      </form>
+      <p class="gate-note"><strong>Third-party client.</strong> Never enter your Blooket password here.</p>
+      <noscript><p class="gate-error">JavaScript is required to open this page.</p></noscript>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="bootstrap-init.js"></script>
-  <script src="app.js"></script>
+  <script src="gate.js"></script>
+  <script>
+    if (!window.__xclientGateLoaded) {
+      document.documentElement.classList.remove('unlocked');
+      var gate = document.getElementById('gate');
+      if (gate) gate.hidden = false;
+      var gateError = document.getElementById('gate-error');
+      if (gateError) {
+        gateError.textContent = 'The access gate could not load. Reload the page.';
+        gateError.hidden = false;
+      }
+    }
+  </script>
 </body>
 </html>
