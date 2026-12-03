@@ -1,6 +1,6 @@
-# Blooket via X-Client (Scramjet)
+# X-Client games via Scramjet
 
-A static GitHub Pages page that loads [X-Client for Blooket](https://clients.x-network.lol/blooket) through [Scramjet](https://github.com/MercuryWorkshop/scramjet), the service-worker web proxy.
+A static GitHub Pages page that loads the X-Network game clients through [Scramjet](https://github.com/MercuryWorkshop/scramjet), the service-worker web proxy. Blooket is the default; the same shell can load the X-Client hub, Kahoot, Gimkit and X-Bot.
 
 **Live site:** https://damonrosshutchins-boop.github.io/blooket-client/
 
@@ -9,11 +9,25 @@ A static GitHub Pages page that loads [X-Client for Blooket](https://clients.x-n
 1. `index.html` loads `config.js`, `bootstrap-init.js`, and `gate.js`.
 2. `gate.js` checks the entered password against a salted PBKDF2 hash. Only after it matches does the gate load `app.js` and mark the tab unlocked for the session.
 3. `app.js` registers `sw.js`, waits for the worker to activate and take control of the page, then calls `initBootstrap()`, which loads the Scramjet controller, Scramjet core, and libcurl transport from `scram/`, `controller/`, and `clients/`.
-4. The page sets the project-scoped frame prefix, waits for the worker to acknowledge the controller registration, and only then creates the frame and navigates it to `https://clients.x-network.lol/blooket`.
+4. The page sets the project-scoped frame prefix, waits for the worker to acknowledge the controller registration, and only then creates the frame and navigates it to the selected preset (Blooket by default).
 5. `sw.js` intercepts requests under the project-scoped `/~/sj/` frame prefix and routes them through Scramjet.
 6. The real network traffic goes over a Wisp WebSocket to the relay configured in `config.js`.
 
 The frame prefix is set at runtime from the page's base path, so the site works from `/blooket-client/` on GitHub Pages without hardcoding the repository name. The X-Client wrapper keeps its own splash until a nested iframe fires `load`; because that can be delayed under the proxy, `app.js` keeps the wrapper splash until the nested Blooket document has content, then dismisses it. If the relay fails or the page never appears, the loading screen switches to a Retry state and keeps the direct link available.
+
+## Game presets
+
+Use the **Game** selector in the header, or add `?site=` to the URL:
+
+| Preset | URL | Target |
+| --- | --- | --- |
+| `blooket` (default) | `/?site=blooket` | `https://clients.x-network.lol/blooket` |
+| `xclient` | `/?site=xclient` | `https://clients.x-network.lol/` (hub) |
+| `kahoot` | `/?site=kahoot` | `https://clients.x-network.lol/kahoot` |
+| `gimkit` | `/?site=gimkit` | `https://clients.x-network.lol/gimkit` |
+| `blooket-bots` | `/?site=blooket-bots` | `https://xbot.x-network.lol/` |
+
+The selector only exposes these known targets; this is not a general-purpose URL proxy. Each preset keeps its direct X-Network link in the header. The Gimkit preset loads X-Network's own Valence-Client; this wrapper has no JavaScript executor and does not load Valence itself.
 
 ## Access gate
 
@@ -36,6 +50,7 @@ That is a public Wisp relay, not a service this repository controls. It may rate
 - X-Client is a third-party Blooket cheat client, not Blooket. It serves a reverse-proxied copy of Blooket under `clients-blooket.x-network.lol`, including the real login form at `/_b/id.blooket.com/login`. A password typed there is submitted through X-Network's server, which can read it.
 - The access gate is a client-side convenience, not a security boundary. The static files and the direct client URL are public; see [Access gate](#access-gate).
 - Scramjet adds a second third party in the path: the Wisp relay sees connection metadata and carries the proxied traffic. The target is HTTPS, so the relay does not terminate the target's TLS, but it is still an additional party.
+- The Gimkit preset loads X-Network's Valence-Client, which may include its own cheat UI. This wrapper no longer provides a paste-and-run JavaScript executor.
 - Do not enter your Blooket password in this client. The page shows the same warning permanently. For normal play, use https://play.blooket.com.
 
 This project is not affiliated with Blooket, X-Network, or Mercury Workshop.
@@ -44,7 +59,7 @@ This project is not affiliated with Blooket, X-Network, or Mercury Workshop.
 
 The site is plain static files at the repository root, deployed from `main` / `/` by GitHub Pages. Commit and push; Pages rebuilds automatically. `.nojekyll` keeps Jekyll from processing the Scramjet bundles.
 
-To change the target, edit `TARGET_URL` in `app.js`. To change the relay, edit `config.js`. To change the access password, compute a new PBKDF2-SHA256 salt and hash and update the constants in `gate.js`; never commit the password itself.
+To change the available targets, edit the `SERVICES` map in `app.js` and the matching options in `index.html`. To change the relay, edit `config.js`. To change the access password, compute a new PBKDF2-SHA256 salt and hash and update the constants in `gate.js`; never commit the password itself.
 
 ## Third-party assets
 

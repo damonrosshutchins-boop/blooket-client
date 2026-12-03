@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0e">
 <meta name="color-scheme" content="dark">
-<title>Blooket via X-Client (Scramjet)</title>
+<title>X-Client games via Scramjet</title>
 <meta name="xclient-unlock-key" content="xclient-unlocked">
 <script>
   try {
@@ -101,6 +101,34 @@
   }
   .open:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); }
   .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .service {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .service select {
+    max-width: 42vw;
+    height: 30px;
+    padding: 0 22px 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .service select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   main { position: relative; flex: 1 1 auto; min-height: 0; background: #000; }
   iframe {
     position: absolute;
@@ -263,10 +291,18 @@
   }
   @media (max-width: 560px) {
     .via { display: none; }
-    header { padding: 0 10px; }
+    header { padding: 0 10px; gap: 8px; }
+    .service label { display: none; }
+    .service select { max-width: 36vw; }
     .open { padding: 7px 9px; }
     #gate { padding: 14px; }
     .gate-card { padding: 20px; }
+  }
+  @media (max-width: 400px) {
+    .badge { display: none; }
+    .service select { max-width: 32vw; }
+    #direct-link { font-size: 0; }
+    #direct-link::after { content: '\2197'; font-size: 14px; }
   }
 </style>
 </head>
@@ -275,19 +311,31 @@
     <header>
       <div class="brand">
         <span class="dot" aria-hidden="true"></span>
-        <span>Blooket</span>
+        <span id="brand-name">Blooket</span>
         <span class="badge">third-party</span>
-        <span class="via">via X-Client</span>
+        <span class="via" id="brand-via">via X-Client</span>
       </div>
-      <a class="open" href="https://clients.x-network.lol/blooket" target="_blank" rel="noopener noreferrer">
-        Open direct&nbsp;&#8599;
-      </a>
+      <div class="header-actions">
+        <div class="service">
+          <label for="service">Game</label>
+          <select id="service">
+            <option value="xclient">X-Client hub</option>
+            <option value="kahoot">Kahoot</option>
+            <option value="blooket" selected>Blooket</option>
+            <option value="blooket-bots">Blooket Bots</option>
+            <option value="gimkit">Gimkit</option>
+          </select>
+        </div>
+        <a class="open" id="direct-link" href="https://clients.x-network.lol/blooket" target="_blank" rel="noopener noreferrer">
+          Open direct&nbsp;&#8599;
+        </a>
+      </div>
     </header>
 
     <main tabindex="-1">
       <iframe
         id="game"
-        title="Blooket via X-Client, proxied with Scramjet"
+        title="X-Client game, proxied with Scramjet"
         allow="fullscreen; autoplay; clipboard-write"
       ></iframe>
       <div class="loading" id="loading" role="status" aria-live="polite">
@@ -304,16 +352,17 @@
     </main>
 
     <footer>
-      <span><strong>Third-party client.</strong> Never enter your Blooket password here &mdash; logins are routed through X-Network, not Blooket.</span>
-      <span>Proxied with Scramjet through a public Wisp relay.</span>
+      <span id="footer-warning"><strong>Third-party client.</strong> Never enter your Blooket password here &mdash; logins are routed through X-Network, not Blooket.</span>
+      <span id="proxy-note">Proxied with Scramjet through a public Wisp relay.</span>
     </footer>
+
   </div>
 
   <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
     <div class="gate-card">
       <div class="brand">
         <span class="dot" aria-hidden="true"></span>
-        <span>Blooket</span>
+        <span>X-Client</span>
         <span class="badge">third-party</span>
       </div>
       <h1 id="gate-title">Enter access password</h1>
@@ -324,14 +373,14 @@
         <p class="gate-error" id="gate-error" role="alert" aria-live="polite" hidden></p>
         <button type="submit" id="gate-submit">Enter</button>
       </form>
-      <p class="gate-note"><strong>Third-party client.</strong> Never enter your Blooket password here.</p>
+      <p class="gate-note"><strong>Third-party client.</strong> Never enter your game account password here.</p>
       <noscript><p class="gate-error">JavaScript is required to open this page.</p></noscript>
     </div>
   </div>
 
   <script src="config.js"></script>
   <script src="bootstrap-init.js"></script>
-  <script src="gate.js"></script>
+  <script src="gate.js?v=2"></script>
   <script>
     if (!window.__xclientGateLoaded) {
       document.documentElement.classList.remove('unlocked');

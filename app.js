@@ -3,17 +3,120 @@
 (function () {
   'use strict';
 
-  var TARGET_URL = 'https://clients.x-network.lol/blooket';
+  // Each preset is a known X-Network client. Only these targets are exposed;
+  // the page is not a general-purpose URL proxy.
+  var SERVICES = {
+    xclient: {
+      name: 'X-Client',
+      brand: 'X-Client',
+      via: 'all sites',
+      target: 'https://clients.x-network.lol/',
+      direct: 'https://clients.x-network.lol/',
+      color: '#7c5cff',
+      title: 'X-Client hub via Scramjet',
+      warning: 'This is the X-Network hub; every site it opens is a third-party client.'
+    },
+    kahoot: {
+      name: 'Kahoot',
+      brand: 'Kahoot',
+      via: 'via X-Client',
+      target: 'https://clients.x-network.lol/kahoot',
+      direct: 'https://clients.x-network.lol/kahoot',
+      color: '#46178f',
+      title: 'Kahoot via X-Client (Scramjet)',
+      warning: 'Never enter your Kahoot password here \u2014 logins are routed through X-Network, not Kahoot.'
+    },
+    blooket: {
+      name: 'Blooket',
+      brand: 'Blooket',
+      via: 'via X-Client',
+      target: 'https://clients.x-network.lol/blooket',
+      direct: 'https://clients.x-network.lol/blooket',
+      color: '#0bc2cf',
+      title: 'Blooket via X-Client (Scramjet)',
+      warning: 'Never enter your Blooket password here \u2014 logins are routed through X-Network, not Blooket.'
+    },
+    'blooket-bots': {
+      name: 'Blooket Bots',
+      brand: 'X-Bot',
+      via: 'via X-Bot proxy',
+      // X-Bot is a path-routed React app; Scramjet's URL prefix breaks its
+      // router. Use the path-preserving Worker directly, inside this frame.
+      target: 'https://xbot-client-proxy.damonrosshutchins.workers.dev/',
+      direct: 'https://xbot.x-network.lol/',
+      directFrame: true,
+      color: '#ff5c5c',
+      title: 'Blooket Bots via X-Bot',
+      warning: 'Never enter your Blooket password here \u2014 bot traffic is routed through X-Network, not Blooket.'
+    },
+    gimkit: {
+      name: 'Gimkit',
+      brand: 'Gimkit',
+      via: 'via X-Client',
+      target: 'https://clients.x-network.lol/gimkit',
+      direct: 'https://clients.x-network.lol/gimkit',
+      color: '#4b2de0',
+      title: 'Gimkit via X-Client (Scramjet)',
+      warning: 'This preset is X-Network\u2019s Valence-Client and may include cheat tools. Using cheats can get your Gimkit account banned, reset, or permanently lost. Never enter your Gimkit password here \u2014 logins are routed through X-Network, not Gimkit.'
+    }
+  };
+  var DEFAULT_SERVICE = 'blooket';
+  var params = new URLSearchParams(location.search);
+  var requested = params.get('site');
+  var serviceKey = Object.prototype.hasOwnProperty.call(SERVICES, requested)
+    ? requested
+    : DEFAULT_SERVICE;
+  var SERVICE = SERVICES[serviceKey];
 
   var frameEl = document.getElementById('game');
   var loading = document.getElementById('loading');
   var statusEl = document.getElementById('status');
   var hintEl = document.getElementById('hint');
   var retryEl = document.getElementById('retry');
+  var serviceSelect = document.getElementById('service');
   var started = false;
   var done = false;
   var failed = false;
   var recoveryTimer;
+
+  function applyService() {
+    document.title = SERVICE.title;
+    document.documentElement.style.setProperty('--accent', SERVICE.color);
+    var theme = document.querySelector('meta[name="theme-color"]');
+    if (theme) theme.setAttribute('content', SERVICE.color);
+    var brand = document.getElementById('brand-name');
+    if (brand) brand.textContent = SERVICE.brand;
+    var via = document.getElementById('brand-via');
+    if (via) via.textContent = SERVICE.via;
+    var direct = document.getElementById('direct-link');
+    if (direct) direct.href = SERVICE.direct;
+    if (frameEl) frameEl.title = SERVICE.name + ' through Scramjet';
+    var warning = document.getElementById('footer-warning');
+    if (warning) {
+      warning.innerHTML = '<strong>Third-party client.</strong> ' + SERVICE.warning;
+    }
+    var proxyNote = document.getElementById('proxy-note');
+    if (proxyNote) {
+      proxyNote.textContent = SERVICE.directFrame
+        ? 'Loaded through the path-preserving X-Bot proxy.'
+        : 'Proxied with Scramjet through a public Wisp relay.';
+    }
+    if (serviceSelect) serviceSelect.value = serviceKey;
+  }
+
+  applyService();
+
+  if (serviceSelect) {
+    serviceSelect.addEventListener('change', function () {
+      var url = new URL(location.href);
+      if (serviceSelect.value === DEFAULT_SERVICE) {
+        url.searchParams.delete('site');
+      } else {
+        url.searchParams.set('site', serviceSelect.value);
+      }
+      location.href = url.toString();
+    });
+  }
 
   function hideSplash(splash) {
     splash.classList.add('done');
@@ -76,7 +179,7 @@
     loading.hidden = false;
     loading.classList.remove('done');
     loading.setAttribute('aria-hidden', 'false');
-    statusEl.textContent = 'The Scramjet proxy could not load Blooket.';
+    statusEl.textContent = 'The Scramjet proxy could not load ' + SERVICE.name + '.';
     hintEl.innerHTML = 'The public relay may be busy. Try again, or use <strong>Open direct&nbsp;&#8599;</strong> above.';
     hintEl.hidden = false;
     retryEl.hidden = false;
@@ -172,11 +275,18 @@
         return;
       }
       var splash = doc && doc.getElementById('splash');
-      if (nestedText.replace(/\s+/g, '')) {
+      var hasNested = !!(doc && doc.getElementById('game'));
+      var topMeaningful =
+        topText.replace(/\s+/g, '') && !/Starting X-Client/i.test(topText);
+      if (nestedText.replace(/\s+/g, '') || (!hasNested && topMeaningful)) {
         if (splash) hideSplash(splash);
         reveal();
       }
-      if (!nestedText.replace(/\s+/g, '') && Date.now() - startedAt > 90000) {
+      if (
+        !nestedText.replace(/\s+/g, '') &&
+        !(!hasNested && topMeaningful) &&
+        Date.now() - startedAt > 90000
+      ) {
         clearInterval(timer);
         fail(new Error('The proxied page did not load.'));
       }
@@ -208,6 +318,19 @@
 
   (async function start() {
     try {
+      if (SERVICE.directFrame) {
+        started = true;
+        statusEl.textContent = 'Loading ' + SERVICE.name + '\u2026';
+        var directTimer = setTimeout(function () {
+          fail(new Error('The X-Bot proxy did not load.'));
+        }, 30000);
+        frameEl.addEventListener('load', function () {
+          clearTimeout(directTimer);
+          setTimeout(reveal, 250);
+        }, { once: true });
+        frameEl.src = SERVICE.target;
+        return;
+      }
       await primeWorker();
       var controller = await initBootstrap();
 
@@ -223,9 +346,9 @@
       });
       watchProxiedFrame(frameEl);
 
-      statusEl.textContent = 'Loading Blooket\u2026';
+      statusEl.textContent = 'Loading ' + SERVICE.name + '\u2026';
       started = true;
-      await frame.go(TARGET_URL);
+      await frame.go(SERVICE.target);
     } catch (err) {
       fail(err);
     }

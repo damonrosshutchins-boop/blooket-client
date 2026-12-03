@@ -8,8 +8,8 @@
   var unlockKey = document.querySelector('meta[name="xclient-unlock-key"]');
   var STORAGE_KEY = unlockKey ? unlockKey.content : '';
   var ITERATIONS = 600000;
-  var SALT = '8f813225cafd5448134ea0f71fadbdcb';
-  var HASH = 'aae66ca23e4afd51319413ef1e144d20501171be150f96ded91761599113ec21';
+  var SALT = '2dfc38f65377de5fef78ffb86c2ff7da';
+  var HASH = 'ba7e0d212dce4308699ca1cdf9705359a0bef8b02c04a068e2eb422e63a643f4';
 
   var gate = document.getElementById('gate');
   var site = document.getElementById('site');
@@ -24,7 +24,7 @@
     if (appLoaded) return;
     appLoaded = true;
     var script = document.createElement('script');
-    script.src = 'app.js';
+    script.src = 'app.js?v=3';
     script.onerror = function () {
       var status = document.getElementById('status');
       var hint = document.getElementById('hint');
