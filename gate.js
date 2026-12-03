@@ -5,6 +5,14 @@
 
   window.__xclientGateLoaded = true;
 
+  // Old Gimkit links go to the dedicated client before asking for a password.
+  try {
+    if (new URLSearchParams(location.search).get('site') === 'gimkit') {
+      location.replace('https://damonrosshutchins-boop.github.io/Private-Gimkit/');
+      return;
+    }
+  } catch (e) { /* keep the normal gate */ }
+
   var unlockKey = document.querySelector('meta[name="xclient-unlock-key"]');
   var STORAGE_KEY = unlockKey ? unlockKey.content : '';
   var ITERATIONS = 600000;
