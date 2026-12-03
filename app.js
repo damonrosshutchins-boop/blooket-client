@@ -48,19 +48,6 @@
       color: '#ff5c5c',
       title: 'Blooket Bots via X-Bot',
       warning: 'Never enter your Blooket password here \u2014 bot traffic is routed through X-Network, not Blooket.'
-    },
-    gimkit: {
-      name: 'Gimkit',
-      brand: 'Gimkit',
-      via: 'via X-Client',
-      // The launcher at clients.x-network.lol/gimkit redirects its own frame to
-      // clients-gimkit.x-network.lol/undefined under Scramjet. Target the
-      // actual Valence-Client directly so its router sees its own root.
-      target: 'https://clients-gimkit.x-network.lol/',
-      direct: 'https://clients-gimkit.x-network.lol/',
-      color: '#4b2de0',
-      title: 'Gimkit via Valence-Client (Scramjet)',
-      warning: 'This preset is X-Network\u2019s Valence-Client and may include cheat tools. Using cheats can get your Gimkit account banned, reset, or permanently lost. Never enter your Gimkit password here \u2014 logins are routed through X-Network, not Gimkit.'
     }
   };
   var DEFAULT_SERVICE = 'blooket';
@@ -323,12 +310,21 @@
     try {
       if (SERVICE.directFrame) {
         started = true;
-        statusEl.textContent = 'Loading ' + SERVICE.name + '\u2026';
+        statusEl.textContent = 'Checking the ' + SERVICE.name + ' proxy\u2026';
         var directTimer = setTimeout(function () {
           fail(new Error('The X-Bot proxy did not load.'));
         }, 30000);
+        try {
+          var health = await fetch(SERVICE.target + '__health', { cache: 'no-store' });
+          if (!health.ok) throw new Error('The X-Bot proxy health check returned ' + health.status + '.');
+        } catch (err) {
+          clearTimeout(directTimer);
+          fail(err);
+          return;
+        }
         frameEl.addEventListener('load', function () {
           clearTimeout(directTimer);
+          statusEl.textContent = 'Loaded ' + SERVICE.name + '.';
           setTimeout(reveal, 250);
         }, { once: true });
         frameEl.src = SERVICE.target;

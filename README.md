@@ -1,6 +1,6 @@
 # X-Client games via Scramjet
 
-A static GitHub Pages page that loads the X-Network game clients through [Scramjet](https://github.com/MercuryWorkshop/scramjet), the service-worker web proxy. Blooket is the default; the same shell can load the X-Client hub, Kahoot, Gimkit and X-Bot.
+A static GitHub Pages page that loads the X-Network game clients through [Scramjet](https://github.com/MercuryWorkshop/scramjet), the service-worker web proxy. Blooket is the default; the same shell can load the X-Client hub, Kahoot, and X-Bot. The separate [Private-Gimkit](https://damonrosshutchins-boop.github.io/Private-Gimkit/) site is the Gimkit client.
 
 **Live site:** https://damonrosshutchins-boop.github.io/blooket-client/
 
@@ -24,10 +24,9 @@ Use the **Game** selector in the header, or add `?site=` to the URL:
 | `blooket` (default) | `/?site=blooket` | `https://clients.x-network.lol/blooket` |
 | `xclient` | `/?site=xclient` | `https://clients.x-network.lol/` (hub) |
 | `kahoot` | `/?site=kahoot` | `https://clients.x-network.lol/kahoot` |
-| `gimkit` | `/?site=gimkit` | `https://clients.x-network.lol/gimkit` |
-| `blooket-bots` | `/?site=blooket-bots` | `https://xbot.x-network.lol/` |
+| `blooket-bots` | `/?site=blooket-bots` | `https://xbot-client-proxy.damonrosshutchins.workers.dev/` (X-Bot Worker) |
 
-The selector only exposes these known targets; this is not a general-purpose URL proxy. Each preset keeps its direct X-Network link in the header. The Gimkit preset loads X-Network's own Valence-Client; this wrapper has no JavaScript executor and does not load Valence itself.
+The selector only exposes these known targets; this is not a general-purpose URL proxy. Each preset keeps its direct X-Network link in the header. Blooket Bots uses the path-preserving X-Bot Worker directly because Scramjet's URL prefix breaks X-Bot's router. This wrapper has no JavaScript executor and does not load Valence itself; use [Private-Gimkit](https://damonrosshutchins-boop.github.io/Private-Gimkit/) for Gimkit.
 
 ## Access gate
 
@@ -50,7 +49,7 @@ That is a public Wisp relay, not a service this repository controls. It may rate
 - X-Client is a third-party Blooket cheat client, not Blooket. It serves a reverse-proxied copy of Blooket under `clients-blooket.x-network.lol`, including the real login form at `/_b/id.blooket.com/login`. A password typed there is submitted through X-Network's server, which can read it.
 - The access gate is a client-side convenience, not a security boundary. The static files and the direct client URL are public; see [Access gate](#access-gate).
 - Scramjet adds a second third party in the path: the Wisp relay sees connection metadata and carries the proxied traffic. The target is HTTPS, so the relay does not terminate the target's TLS, but it is still an additional party.
-- The Gimkit preset loads X-Network's Valence-Client, which may include its own cheat UI. This wrapper no longer provides a paste-and-run JavaScript executor.
+- The wrapper no longer provides a paste-and-run JavaScript executor. The separate Private-Gimkit site loads X-Network's Valence-Client behind its own warning and access gate.
 - Do not enter your Blooket password in this client. The page shows the same warning permanently. For normal play, use https://play.blooket.com.
 
 This project is not affiliated with Blooket, X-Network, or Mercury Workshop.
