@@ -24,7 +24,7 @@
     if (appLoaded) return;
     appLoaded = true;
     var script = document.createElement('script');
-    script.src = 'app.js?v=4';
+    script.src = 'app.js?v=5';
     script.onerror = function () {
       var status = document.getElementById('status');
       var hint = document.getElementById('hint');

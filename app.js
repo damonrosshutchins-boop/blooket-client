@@ -53,6 +53,12 @@
   var DEFAULT_SERVICE = 'blooket';
   var params = new URLSearchParams(location.search);
   var requested = params.get('site');
+  // Gimkit has its own dedicated site; send old bookmarks there instead of
+  // silently falling back to Blooket.
+  if (requested === 'gimkit') {
+    location.replace('https://damonrosshutchins-boop.github.io/Private-Gimkit/');
+    return;
+  }
   var serviceKey = Object.prototype.hasOwnProperty.call(SERVICES, requested)
     ? requested
     : DEFAULT_SERVICE;
