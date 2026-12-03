@@ -53,10 +53,13 @@
       name: 'Gimkit',
       brand: 'Gimkit',
       via: 'via X-Client',
-      target: 'https://clients.x-network.lol/gimkit',
-      direct: 'https://clients.x-network.lol/gimkit',
+      // The launcher at clients.x-network.lol/gimkit redirects its own frame to
+      // clients-gimkit.x-network.lol/undefined under Scramjet. Target the
+      // actual Valence-Client directly so its router sees its own root.
+      target: 'https://clients-gimkit.x-network.lol/',
+      direct: 'https://clients-gimkit.x-network.lol/',
       color: '#4b2de0',
-      title: 'Gimkit via X-Client (Scramjet)',
+      title: 'Gimkit via Valence-Client (Scramjet)',
       warning: 'This preset is X-Network\u2019s Valence-Client and may include cheat tools. Using cheats can get your Gimkit account banned, reset, or permanently lost. Never enter your Gimkit password here \u2014 logins are routed through X-Network, not Gimkit.'
     }
   };
